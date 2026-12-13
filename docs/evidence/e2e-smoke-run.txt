@@ -1,0 +1,28 @@
+ok    register tenant
+ok    public search returns seeded listings
+ok    geospatial search via real FastAPI service
+ok    application submitted
+ok    duplicate application rejected
+ok    approval creates DRAFT lease only
+ok    activation blocked before signature
+ok    sent for (sandbox) signature
+ok    forged e-sign webhook rejected
+ok    signed webhook accepted
+ok    activation blocked until deposit held
+ok    deposit intent created (sandbox)
+ok    lease activated after approval + signature + deposit
+ok    rent schedule generated (6 instalments)
+ok    duplicate webhook delivery is a no-op
+ok    instalment paid
+ok    maintenance raised by active tenant
+ok    facility manager assignment
+ok    status flow in_progress -> resolved
+ok    property analytics via real FastAPI service
+ok    stranger tenant cannot read the lease (404)
+ok    frontend /search -> 200
+ok    frontend /login -> 200
+ok    frontend /register -> 200
+ok    frontend sends security headers
+
+SMOKE TEST PASSED (25 checks)
+API exited cleanly on SIGTERM

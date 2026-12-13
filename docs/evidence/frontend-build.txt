@@ -1,0 +1,18 @@
+✓ Running next.config.mjs took 48ms
+✓ Compiled successfully in 218ms
+✓ Generating static pages using 1 worker (12/12) in 434ms
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /broker
+├ ○ /leases
+├ ƒ /listings/[id]
+├ ○ /login
+├ ○ /maintenance
+├ ○ /maintenance/new
+├ ○ /owner
+├ ○ /register
+├ ○ /search
+└ ○ /tenant
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

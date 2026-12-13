@@ -1,0 +1,9 @@
+name: Feature / task
+description: Planned work item
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: Goal and acceptance criteria }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Assessment, options: ["01 Frontend","02 Backend APIs","03 Database","04 Authorization","05 Analytics","06 Geospatial","07 Lifecycle","08 Integrations","09 Docker","10 Git","11 CI/CD","12 Testing","13 API docs","14 Deployment","15 Incidents"] }

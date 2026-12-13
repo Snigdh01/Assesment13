@@ -1,0 +1,3201 @@
+{
+ "info": {
+  "name": "PropertySphere API",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  "description": "Generated from docs/tools/gen_api_docs.py. Run 'Auth > POST /auth/login' first; it stores {{accessToken}}. Seed users: see README."
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:4000/api/v1"
+  },
+  {
+   "key": "email",
+   "value": "broker@example.test"
+  },
+  {
+   "key": "password",
+   "value": "Password#12345"
+  },
+  {
+   "key": "accessToken",
+   "value": ""
+  },
+  {
+   "key": "refreshToken",
+   "value": ""
+  },
+  {
+   "key": "id",
+   "value": ""
+  },
+  {
+   "key": "unitId",
+   "value": ""
+  },
+  {
+   "key": "name",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "Auth",
+   "item": [
+    {
+     "name": "POST /auth/register \u2014 Register (owner, broker or prospective tenant only)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "auth",
+        "register"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Register (owner, broker or prospective tenant only)\n\nPrivileged roles are created by an admin.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"user@example.test\",\n  \"password\": \"string\",\n  \"name\": \"string\",\n  \"role\": \"owner\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/login \u2014 Login; returns access JWT + rotating refresh token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/auth/login",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "auth",
+        "login"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Login; returns access JWT + rotating refresh token\n\nRate limited. Same 401 for unknown email and wrong password.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const j = pm.response.json();",
+         "pm.test('login ok', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('accessToken', j.data.accessToken);",
+         "pm.collectionVariables.set('refreshToken', j.data.refreshToken);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/refresh \u2014 Rotate refresh token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/auth/refresh",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "auth",
+        "refresh"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Rotate refresh token\n\nReusing a rotated token revokes the whole token family.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"refreshToken\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/logout \u2014 Revoke a refresh token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/auth/logout",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "auth",
+        "logout"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Revoke a refresh token",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"refreshToken\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/logout-all \u2014 Revoke all sessions and access tokens",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/auth/logout-all",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "auth",
+        "logout-all"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Revoke all sessions and access tokens"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /auth/me \u2014 Current user",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/auth/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "auth",
+        "me"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Current user"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Search",
+   "item": [
+    {
+     "name": "GET /listings \u2014 Search available listings (published AND vacant AND no activ",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "q",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "city",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "minRent",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "maxRent",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "bedrooms",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "sort",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "Search available listings (published AND vacant AND no active lease)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /search/nearby \u2014 Location-aware search (bounding box in SQL, haversine rankin",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/search/nearby",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "search",
+        "nearby"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "lat",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lng",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "radiusKm",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "maxRent",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "bedrooms",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "Location-aware search (bounding box in SQL, haversine ranking in FastAPI)\n\n503 if the analytics service is down."
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Listings",
+   "item": [
+    {
+     "name": "GET /listings/{id} \u2014 Public listing detail",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Public listing detail"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /units/{unitId}/listings \u2014 Create a draft listing",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/units/:unitId/listings",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "units",
+        ":unitId",
+        "listings"
+       ],
+       "variable": [
+        {
+         "key": "unitId",
+         "value": "{{unitId}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Create a draft listing",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"string\",\n  \"description\": \"string\",\n  \"asking_rent\": 1,\n  \"available_from\": \"2026-02-01\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /listings/{id}/publish \u2014 Publish (unit must be vacant)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id/publish",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id",
+        "publish"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Publish (unit must be vacant)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /listings/{id}/close \u2014 Close listing",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id/close",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id",
+        "close"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Close listing"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /listings/{id}/history \u2014 Listing status audit history",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id/history",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id",
+        "history"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Listing status audit history"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Properties",
+   "item": [
+    {
+     "name": "POST /properties \u2014 Create property",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Create property",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"string\",\n  \"address_line\": \"string\",\n  \"city\": \"string\",\n  \"latitude\": 1,\n  \"longitude\": 1,\n  \"description\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /properties \u2014 List properties visible to caller",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List properties visible to caller"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /properties/{id} \u2014 Property detail (404 if no relationship)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Property detail (404 if no relationship)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PATCH /properties/{id} \u2014 Update property",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Update property",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"string\",\n  \"address_line\": \"string\",\n  \"city\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /properties/{id}/staff \u2014 Assign broker / facility manager",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties/:id/staff",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties",
+        ":id",
+        "staff"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Assign broker / facility manager",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"user_id\": \"00000000-0000-4000-8000-000000000000\",\n  \"staff_role\": \"broker\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Units",
+   "item": [
+    {
+     "name": "POST /properties/{id}/units \u2014 Create unit",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties/:id/units",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties",
+        ":id",
+        "units"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Create unit",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"unit_number\": \"string\",\n  \"bedrooms\": 1,\n  \"bathrooms\": 1,\n  \"area_sqft\": 1,\n  \"monthly_rent\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /properties/{id}/units \u2014 List units",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/properties/:id/units",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "properties",
+        ":id",
+        "units"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List units"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PATCH /units/{id} \u2014 Update unit (occupancy cannot be set manually)",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/units/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "units",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Update unit (occupancy cannot be set manually)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"monthly_rent\": 1,\n  \"status\": \"vacant\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Inquiries",
+   "item": [
+    {
+     "name": "POST /listings/{id}/inquiries \u2014 Send inquiry",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id/inquiries",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id",
+        "inquiries"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Send inquiry",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"message\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /inquiries \u2014 List inquiries (own or managed)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/inquiries",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "inquiries"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List inquiries (own or managed)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PATCH /inquiries/{id} \u2014 Update inquiry status",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/inquiries/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "inquiries",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Update inquiry status",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"status\": \"contacted\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Visits",
+   "item": [
+    {
+     "name": "POST /listings/{id}/visits \u2014 Request a site visit (slot cannot be double booked)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id/visits",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id",
+        "visits"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Request a site visit (slot cannot be double booked)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"scheduled_at\": \"2026-12-31T10:00:00Z\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /visits \u2014 List visits",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/visits",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "visits"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List visits"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PATCH /visits/{id} \u2014 Confirm / cancel / complete",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/visits/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "visits",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Confirm / cancel / complete\n\nProspects may only cancel.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"status\": \"confirmed\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Applications",
+   "item": [
+    {
+     "name": "POST /listings/{id}/applications \u2014 Apply (use Idempotency-Key header)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{$guid}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/listings/:id/applications",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "listings",
+        ":id",
+        "applications"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Apply (use Idempotency-Key header)\n\n409 DUPLICATE_APPLICATION if a live application exists.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"desired_start\": \"2026-02-01\",\n  \"term_months\": 1,\n  \"monthly_income\": 1,\n  \"note\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /applications \u2014 List applications",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/applications",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "applications"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "status",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List applications"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /applications/{id}/withdraw \u2014 Withdraw own application",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/applications/:id/withdraw",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "applications",
+        ":id",
+        "withdraw"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Withdraw own application"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /applications/{id}/review \u2014 Approve (creates DRAFT lease) or reject",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/applications/:id/review",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "applications",
+        ":id",
+        "review"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Approve (creates DRAFT lease) or reject\n\nApproval never creates a tenancy by itself.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"decision\": \"approve\",\n  \"monthly_rent\": 1,\n  \"deposit_amount\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Leases",
+   "item": [
+    {
+     "name": "GET /leases \u2014 Lease dashboard list",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "status",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "Lease dashboard list"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /leases/{id} \u2014 Lease detail (tenant or managers only)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Lease detail (tenant or managers only)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/occupants \u2014 Add occupant",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/occupants",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "occupants"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Add occupant",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"full_name\": \"string\",\n  \"relationship\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/send-for-signature \u2014 draft -> pending_signature (sandbox envelope, not legally bi",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/send-for-signature",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "send-for-signature"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "draft -> pending_signature (sandbox envelope, not legally binding)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/activate \u2014 Activate: requires signature + deposit; overlap -> 409 LEASE",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/activate",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "activate"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Activate: requires signature + deposit; overlap -> 409 LEASE_OVERLAP\n\nIdempotent."
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/renew \u2014 Create renewal draft starting day after end",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/renew",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "renew"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Create renewal draft starting day after end",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"term_months\": 1,\n  \"monthly_rent\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/terminate \u2014 Terminate active lease",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/terminate",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "terminate"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Terminate active lease"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/cancel \u2014 Cancel draft / pending lease",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/cancel",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "cancel"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Cancel draft / pending lease"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rent",
+   "item": [
+    {
+     "name": "GET /leases/{id}/rent-schedule \u2014 Rent schedule + totals",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/rent-schedule",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "rent-schedule"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Rent schedule + totals"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Deposits",
+   "item": [
+    {
+     "name": "GET /leases/{id}/deposit \u2014 Deposit status",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/deposit",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "deposit"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Deposit status"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /leases/{id}/deposit/settle \u2014 Settle deposit (refund + deductions = held amount)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/leases/:id/deposit/settle",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "leases",
+        ":id",
+        "deposit",
+        "settle"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Settle deposit (refund + deductions = held amount)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"refund_amount\": 1,\n  \"deductions\": []\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Payments",
+   "item": [
+    {
+     "name": "POST /payments/intents \u2014 Create sandbox payment intent (Idempotency-Key REQUIRED)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{$guid}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/payments/intents",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "payments",
+        "intents"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Create sandbox payment intent (Idempotency-Key REQUIRED)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"kind\": \"rent\",\n  \"lease_id\": \"00000000-0000-4000-8000-000000000000\",\n  \"rent_schedule_id\": \"00000000-0000-4000-8000-000000000000\",\n  \"amount\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /payments \u2014 List payments",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/payments",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "payments"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List payments"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Webhooks",
+   "item": [
+    {
+     "name": "POST /webhooks/payments \u2014 Sandbox payment provider webhook (HMAC `X-Sandbox-Signature:",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/webhooks/payments",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "webhooks",
+        "payments"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Sandbox payment provider webhook (HMAC `X-Sandbox-Signature: t=<ts>,v1=<hex>`)\n\nIdempotent on event id; amount mismatch -> payment flagged `mismatch`.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"id\": \"string\",\n  \"type\": \"payment.succeeded\",\n  \"provider_ref\": \"string\",\n  \"amount\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /webhooks/esign \u2014 Sandbox e-sign webhook (HMAC signed)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/webhooks/esign",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "webhooks",
+        "esign"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Sandbox e-sign webhook (HMAC signed)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"id\": \"string\",\n  \"type\": \"string\",\n  \"envelope_id\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Maintenance",
+   "item": [
+    {
+     "name": "POST /maintenance \u2014 Raise request (tenant of an active lease on the unit, or man",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/maintenance",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "maintenance"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Raise request (tenant of an active lease on the unit, or manager)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"unit_id\": \"00000000-0000-4000-8000-000000000000\",\n  \"title\": \"string\",\n  \"description\": \"string\",\n  \"priority\": \"low\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /maintenance \u2014 List requests (scoped)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/maintenance",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "maintenance"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "status",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List requests (scoped)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /maintenance/{id}/assign \u2014 Assign to facility manager of the property",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/maintenance/:id/assign",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "maintenance",
+        ":id",
+        "assign"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Assign to facility manager of the property",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"assignee_id\": \"00000000-0000-4000-8000-000000000000\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /maintenance/{id}/status \u2014 Move through state machine (open>assigned>in_progress>resolv",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/maintenance/:id/status",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "maintenance",
+        ":id",
+        "status"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Move through state machine (open>assigned>in_progress>resolved>closed)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"status\": \"in_progress\",\n  \"cost\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Documents",
+   "item": [
+    {
+     "name": "POST /documents \u2014 Upload (JSON base64, 2 MB, pdf/png/jpeg, magic-byte checked)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/documents",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "documents"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Upload (JSON base64, 2 MB, pdf/png/jpeg, magic-byte checked)\n\nExactly one of lease_id / maintenance_id.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"kind\": \"lease_agreement\",\n  \"filename\": \"string\",\n  \"mime_type\": \"application/pdf\",\n  \"content_base64\": \"string\",\n  \"lease_id\": \"00000000-0000-4000-8000-000000000000\",\n  \"maintenance_id\": \"00000000-0000-4000-8000-000000000000\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /documents \u2014 List documents the caller may read",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/documents",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "documents"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "lease_id",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "maintenance_id",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List documents the caller may read"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /documents/{id}/download \u2014 Download (404 when not permitted)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/documents/:id/download",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "documents",
+        ":id",
+        "download"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Download (404 when not permitted)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Analytics",
+   "item": [
+    {
+     "name": "GET /analytics/properties/{id} \u2014 Occupancy, arrears, NOI, valuation indicator (computed by Fa",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/analytics/properties/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "analytics",
+        "properties",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": [
+        {
+         "key": "capRate",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "Occupancy, arrears, NOI, valuation indicator (computed by FastAPI)"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Admin",
+   "item": [
+    {
+     "name": "POST /admin/users \u2014 Create any-role user",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/admin/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "users"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Create any-role user",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"user@example.test\",\n  \"password\": \"string\",\n  \"name\": \"string\",\n  \"role\": \"string\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /admin/users \u2014 List users",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/admin/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "users"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "pageSize",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "List users"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /admin/jobs/{name} \u2014 Run job: mark-overdue | expire-leases | dispatch-notificatio",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/admin/jobs/:name",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "jobs",
+        ":name"
+       ],
+       "variable": [
+        {
+         "key": "name",
+         "value": "{{name}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Run job: mark-overdue | expire-leases | dispatch-notifications"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /admin/failed-jobs \u2014 Failed background jobs",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/admin/failed-jobs",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "failed-jobs"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "description": "Failed background jobs"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /admin/failed-jobs/{id}/retry \u2014 Controlled recovery of a failed job",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/admin/failed-jobs/:id/retry",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "failed-jobs",
+        ":id",
+        "retry"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "{{id}}"
+        }
+       ],
+       "query": []
+      },
+      "description": "Controlled recovery of a failed job"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET /admin/audit \u2014 Audit log",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{accessToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/admin/audit",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "audit"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "entity",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "entityId",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      },
+      "description": "Audit log"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status is not 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+         "pm.test('has request id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

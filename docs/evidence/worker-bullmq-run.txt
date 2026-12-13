@@ -1,0 +1,3 @@
+worker exited cleanly on SIGTERM
+{"ts":"2026-12-12T22:18:50.756Z","level":"info","msg":"worker started (BullMQ)"}
+{"ts":"2026-12-12T22:18:50.778Z","level":"info","msg":"job ok","job":"mark-overdue","attempt":1,"result":{"markedOverdue":0}}

@@ -1,0 +1,12 @@
+users                  source=8      restored=8      OK
+properties             source=3      restored=3      OK
+units                  source=9      restored=9      OK
+listings               source=9      restored=9      OK
+applications           source=1      restored=1      OK
+leases                 source=1      restored=1      OK
+rent_schedule          source=6      restored=6      OK
+payments               source=2      restored=2      OK
+maintenance_requests   source=1      restored=1      OK
+documents              source=0      restored=0      OK
+audit_log              source=6      restored=6      OK
+RESTORE VERIFIED

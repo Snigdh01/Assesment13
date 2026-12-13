@@ -1,0 +1,60 @@
+name: CD
+# Tag-driven releases. v*  -> build+push images, deploy to STAGING automatically, PRODUCTION after manual approval (GitHub Environment protection rule).
+on:
+  push: { tags: ["v*.*.*"] }
+permissions: { contents: read, packages: write }
+env: { REGISTRY: ghcr.io, IMAGE_PREFIX: "ghcr.io/${{ github.repository }}" }
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Build & push api / analytics / web
+        run: |
+          for svc in api:backend analytics:analytics web:frontend; do
+            name=${svc%%:*}; dir=${svc##*:}
+            docker build -t $IMAGE_PREFIX-$name:${GITHUB_REF_NAME} -t $IMAGE_PREFIX-$name:latest $dir
+            docker push $IMAGE_PREFIX-$name:${GITHUB_REF_NAME}; docker push $IMAGE_PREFIX-$name:latest
+          done
+
+  staging:
+    needs: images
+    runs-on: ubuntu-latest
+    environment: { name: staging, url: "${{ vars.STAGING_URL }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy over SSH (secrets live in the GitHub Environment, never in the repo)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: "${{ secrets.DEPLOY_HOST }}"
+          username: "${{ secrets.DEPLOY_USER }}"
+          key: "${{ secrets.DEPLOY_SSH_KEY }}"
+          script: |
+            cd /opt/propertysphere && git fetch --tags && git checkout ${{ github.ref_name }}
+            docker compose pull && docker compose up -d --build --remove-orphans --wait
+      - name: Post-deploy health check
+        run: curl --fail --retry 10 --retry-delay 5 "${{ vars.STAGING_URL }}/health"
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: { name: production, url: "${{ vars.PRODUCTION_URL }}" }   # configure "Required reviewers" on this environment = manual gate
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pre-deploy database backup
+        uses: appleboy/ssh-action@v1.0.3
+        with: { host: "${{ secrets.DEPLOY_HOST }}", username: "${{ secrets.DEPLOY_USER }}", key: "${{ secrets.DEPLOY_SSH_KEY }}", script: "cd /opt/propertysphere && ./infra/backup.sh" }
+      - name: Deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: "${{ secrets.DEPLOY_HOST }}"
+          username: "${{ secrets.DEPLOY_USER }}"
+          key: "${{ secrets.DEPLOY_SSH_KEY }}"
+          script: |
+            cd /opt/propertysphere && git fetch --tags && git checkout ${{ github.ref_name }}
+            docker compose pull && docker compose up -d --remove-orphans --wait
+      - name: Health check (auto-fail the release if unhealthy)
+        run: curl --fail --retry 10 --retry-delay 5 "${{ vars.PRODUCTION_URL }}/health"

@@ -1,0 +1,13 @@
+name: Bug report
+description: Something behaves incorrectly (use for incidents too)
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened / expected, description: "Include request id (X-Request-Id) if you have one" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Severity, options: ["S1 data integrity / security", "S2 broken workflow", "S3 minor"] }
+    validations: { required: true }

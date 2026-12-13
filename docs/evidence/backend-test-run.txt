@@ -1,0 +1,63 @@
+PASS tests/properties_listings.test.js
+PASS tests/lifecycle.test.js
+PASS tests/incidents.test.js
+PASS tests/payments.test.js
+PASS tests/jobs.test.js
+PASS tests/auth.test.js
+PASS tests/documents.test.js
+PASS tests/maintenance.test.js
+PASS tests/dates.test.js
+PASS tests/openapi.test.js
+
+=============================== Coverage summary ===============================
+Statements   : 89.35% ( 1100/1231 )
+Branches     : 75.73% ( 412/544 )
+Functions    : 89.39% ( 177/198 )
+Lines        : 95.06% ( 943/992 )
+================================================================================
+---------------------|---------|----------|---------|---------|-------------------------
+File                 | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s       
+---------------------|---------|----------|---------|---------|-------------------------
+All files            |   89.35 |    75.73 |   89.39 |   95.06 |                         
+ src                 |   90.13 |     75.2 |      90 |   95.26 |                         
+  app.js             |   97.61 |      100 |     100 |     100 |                         
+  authz.js           |   91.17 |    78.57 |     100 |     100 | 8-12,25,30-35,43        
+  config.js          |   88.88 |       75 |     100 |     100 | 6-10,17-21,24           
+  db.js              |   95.23 |      100 |   66.66 |     100 |                         
+  errors.js          |     100 |       75 |     100 |     100 | 14                      
+  logger.js          |   42.85 |    23.07 |      60 |    37.5 | 4-7,11                  
+  metrics.js         |     100 |    66.66 |     100 |     100 | 3                       
+  middleware.js      |      90 |    87.75 |   93.33 |   94.73 | 49,79-80                
+ src/integrations    |    87.3 |    73.07 |   86.66 |   97.91 |                         
+  analyticsClient.js |   84.61 |       50 |      80 |     100 | 6-20                    
+  esign.js           |     100 |      100 |     100 |     100 |                         
+  paymentProvider.js |     100 |      100 |     100 |     100 |                         
+  signing.js         |    87.5 |     92.3 |     100 |     100 | 10                      
+  storage.js         |   86.66 |       50 |      75 |    92.3 | 19                      
+ src/routes          |    88.5 |    76.36 |   87.61 |   94.49 |                         
+  admin.js           |   84.09 |       75 |      70 |   89.18 | 24-27                   
+  analytics.js       |     100 |      100 |     100 |     100 |                         
+  applications.js    |   74.66 |    66.66 |      60 |   81.25 | 37,42-50,54-56          
+  auth.js            |   95.58 |    83.33 |     100 |     100 | 51,56-59                
+  documents.js       |    90.9 |    71.21 |     100 |   93.44 | 28-29,38-39             
+  leads.js           |   90.32 |    68.42 |   88.88 |     100 | 15-64,66                
+  leases.js          |   90.72 |    77.58 |   90.47 |   95.16 | 37-40,133-134           
+  listings.js        |   92.07 |       80 |     100 |     100 | 55-56,80,98-101,103-114 
+  maintenance.js     |    92.3 |    82.92 |     100 |     100 | 20,26-51,59             
+  payments.js        |   92.68 |    84.48 |     100 |     100 | 24,29,31-34,38-39,50    
+  properties.js      |   72.94 |    64.28 |   58.33 |   80.28 | 59-65,94-97,108-110     
+  webhooks.js        |   94.44 |       80 |   85.71 |     100 | 28,33                   
+ src/services        |     100 |    55.55 |     100 |     100 |                         
+  jobs.js            |     100 |     62.5 |     100 |     100 | 6,28                    
+  notify.js          |     100 |        0 |     100 |     100 | 3                       
+ src/util            |     100 |      100 |     100 |     100 |                         
+  dates.js           |     100 |      100 |     100 |     100 |                         
+  http.js            |     100 |      100 |     100 |     100 |                         
+---------------------|---------|----------|---------|---------|-------------------------
+
+Test Suites: 10 passed, 10 total
+Tests:       97 passed, 97 total
+Snapshots:   0 total
+Time:        13.706 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

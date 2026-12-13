@@ -1,0 +1,1 @@
+candidates=5000 hits=859 median=5.10ms p95=5.31ms  correctness: matches brute-force reference

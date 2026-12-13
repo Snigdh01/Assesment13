@@ -1,0 +1,2637 @@
+openapi: 3.0.3
+info:
+  title: PropertySphere API
+  version: 1.0.0
+  description: "Property listings, rental lifecycle & facility management. All business rules are enforced server-side.\n\n\
+    **Conventions** \u2014 base path `/api/v1`; success `{data, meta?}`; errors `{error:{code,message,details?,requestId}}`;\
+    \ pagination `page`/`pageSize` (max 100); every response carries `X-Request-Id`.\n\n**Sandbox** \u2014 payments and e-signatures\
+    \ are MOCK sandbox integrations; nothing is legally binding and no money moves."
+servers:
+- url: http://localhost:4000/api/v1
+  description: local
+tags:
+- name: Auth
+- name: Search
+- name: Listings
+- name: Properties
+- name: Units
+- name: Inquiries
+- name: Visits
+- name: Applications
+- name: Leases
+- name: Rent
+- name: Deposits
+- name: Payments
+- name: Webhooks
+- name: Maintenance
+- name: Documents
+- name: Analytics
+- name: Admin
+paths:
+  /auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register (owner, broker or prospective tenant only)
+      operationId: post_auth_register
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Privileged roles are created by an admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  description: min 10
+                name:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                  - owner
+                  - broker
+                  - prospective_tenant
+              additionalProperties: false
+              required:
+              - email
+              - password
+              - name
+              - role
+            example:
+              email: user@example.test
+              password: string
+              name: string
+              role: owner
+      security: []
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Login; returns access JWT + rotating refresh token
+      operationId: post_auth_login
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Rate limited. Same 401 for unknown email and wrong password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+              additionalProperties: false
+              required:
+              - email
+              - password
+            example:
+              email: user@example.test
+              password: string
+      security: []
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Rotate refresh token
+      operationId: post_auth_refresh
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Reusing a rotated token revokes the whole token family.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+              additionalProperties: false
+              required:
+              - refreshToken
+            example:
+              refreshToken: string
+      security: []
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Revoke a refresh token
+      operationId: post_auth_logout
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+              additionalProperties: false
+              required:
+              - refreshToken
+            example:
+              refreshToken: string
+      security: []
+  /auth/logout-all:
+    post:
+      tags:
+      - Auth
+      summary: Revoke all sessions and access tokens
+      operationId: post_auth_logout_all
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      security:
+      - bearerAuth: []
+  /auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Current user
+      operationId: get_auth_me
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      security:
+      - bearerAuth: []
+  /listings:
+    get:
+      tags:
+      - Search
+      summary: Search available listings (published AND vacant AND no active lease)
+      operationId: get_listings
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: city
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: minRent
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: maxRent
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: bedrooms
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - rent_asc
+          - rent_desc
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          description: max 100
+      security: []
+  /search/nearby:
+    get:
+      tags:
+      - Search
+      summary: Location-aware search (bounding box in SQL, haversine ranking in FastAPI)
+      operationId: get_search_nearby
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: 503 if the analytics service is down.
+      parameters:
+      - name: lat
+        in: query
+        required: true
+        schema:
+          type: number
+      - name: lng
+        in: query
+        required: true
+        schema:
+          type: number
+      - name: radiusKm
+        in: query
+        required: false
+        schema:
+          type: number
+          description: max 200
+      - name: maxRent
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: bedrooms
+        in: query
+        required: false
+        schema:
+          type: integer
+      security: []
+  /listings/{id}:
+    get:
+      tags:
+      - Listings
+      summary: Public listing detail
+      operationId: get_listings_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+  /units/{unitId}/listings:
+    post:
+      tags:
+      - Listings
+      summary: Create a draft listing
+      operationId: post_units_unitId_listings
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: unitId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                asking_rent:
+                  type: number
+                available_from:
+                  type: string
+                  format: date
+              additionalProperties: false
+              required:
+              - title
+              - available_from
+            example:
+              title: string
+              description: string
+              asking_rent: 1
+              available_from: '2026-02-01'
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /listings/{id}/publish:
+    post:
+      tags:
+      - Listings
+      summary: Publish (unit must be vacant)
+      operationId: post_listings_id_publish
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /listings/{id}/close:
+    post:
+      tags:
+      - Listings
+      summary: Close listing
+      operationId: post_listings_id_close
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /listings/{id}/history:
+    get:
+      tags:
+      - Listings
+      summary: Listing status audit history
+      operationId: get_listings_id_history
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /properties:
+    post:
+      tags:
+      - Properties
+      summary: Create property
+      operationId: post_properties
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                address_line:
+                  type: string
+                city:
+                  type: string
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+                description:
+                  type: string
+              additionalProperties: false
+              required:
+              - name
+              - address_line
+              - city
+            example:
+              name: string
+              address_line: string
+              city: string
+              latitude: 1
+              longitude: 1
+              description: string
+      security:
+      - bearerAuth: []
+      x-roles: owner|admin
+    get:
+      tags:
+      - Properties
+      summary: List properties visible to caller
+      operationId: get_properties
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /properties/{id}:
+    get:
+      tags:
+      - Properties
+      summary: Property detail (404 if no relationship)
+      operationId: get_properties_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Properties
+      summary: Update property
+      operationId: patch_properties_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                address_line:
+                  type: string
+                city:
+                  type: string
+              additionalProperties: false
+            example:
+              name: string
+              address_line: string
+              city: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /properties/{id}/staff:
+    post:
+      tags:
+      - Properties
+      summary: Assign broker / facility manager
+      operationId: post_properties_id_staff
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: string
+                  format: uuid
+                staff_role:
+                  type: string
+                  enum:
+                  - broker
+                  - facility_manager
+              additionalProperties: false
+              required:
+              - user_id
+              - staff_role
+            example:
+              user_id: 00000000-0000-4000-8000-000000000000
+              staff_role: broker
+      security:
+      - bearerAuth: []
+      x-roles: owner|admin
+  /properties/{id}/units:
+    post:
+      tags:
+      - Units
+      summary: Create unit
+      operationId: post_properties_id_units
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                unit_number:
+                  type: string
+                bedrooms:
+                  type: integer
+                bathrooms:
+                  type: number
+                area_sqft:
+                  type: integer
+                monthly_rent:
+                  type: number
+              additionalProperties: false
+              required:
+              - unit_number
+              - bedrooms
+              - bathrooms
+              - monthly_rent
+            example:
+              unit_number: string
+              bedrooms: 1
+              bathrooms: 1
+              area_sqft: 1
+              monthly_rent: 1
+      security:
+      - bearerAuth: []
+      x-roles: manager
+    get:
+      tags:
+      - Units
+      summary: List units
+      operationId: get_properties_id_units
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /units/{id}:
+    patch:
+      tags:
+      - Units
+      summary: Update unit (occupancy cannot be set manually)
+      operationId: patch_units_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                monthly_rent:
+                  type: number
+                status:
+                  type: string
+                  enum:
+                  - vacant
+                  - maintenance
+              additionalProperties: false
+            example:
+              monthly_rent: 1
+              status: vacant
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /listings/{id}/inquiries:
+    post:
+      tags:
+      - Inquiries
+      summary: Send inquiry
+      operationId: post_listings_id_inquiries
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+              additionalProperties: false
+              required:
+              - message
+            example:
+              message: string
+      security:
+      - bearerAuth: []
+      x-roles: tenant
+  /inquiries:
+    get:
+      tags:
+      - Inquiries
+      summary: List inquiries (own or managed)
+      operationId: get_inquiries
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /inquiries/{id}:
+    patch:
+      tags:
+      - Inquiries
+      summary: Update inquiry status
+      operationId: patch_inquiries_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - contacted
+                  - closed
+              additionalProperties: false
+              required:
+              - status
+            example:
+              status: contacted
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /listings/{id}/visits:
+    post:
+      tags:
+      - Visits
+      summary: Request a site visit (slot cannot be double booked)
+      operationId: post_listings_id_visits
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduled_at:
+                  type: string
+                  format: date-time
+                  description: future
+              additionalProperties: false
+              required:
+              - scheduled_at
+            example:
+              scheduled_at: '2026-12-31T10:00:00Z'
+      security:
+      - bearerAuth: []
+      x-roles: tenant
+  /visits:
+    get:
+      tags:
+      - Visits
+      summary: List visits
+      operationId: get_visits
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /visits/{id}:
+    patch:
+      tags:
+      - Visits
+      summary: Confirm / cancel / complete
+      operationId: patch_visits_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Prospects may only cancel.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - confirmed
+                  - cancelled
+                  - completed
+              additionalProperties: false
+              required:
+              - status
+            example:
+              status: confirmed
+      security:
+      - bearerAuth: []
+  /listings/{id}/applications:
+    post:
+      tags:
+      - Applications
+      summary: Apply (use Idempotency-Key header)
+      operationId: post_listings_id_applications
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: 409 DUPLICATE_APPLICATION if a live application exists.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desired_start:
+                  type: string
+                  format: date
+                term_months:
+                  type: integer
+                  description: 1-60
+                monthly_income:
+                  type: number
+                note:
+                  type: string
+              additionalProperties: false
+              required:
+              - desired_start
+              - term_months
+            example:
+              desired_start: '2026-02-01'
+              term_months: 1
+              monthly_income: 1
+              note: string
+      security:
+      - bearerAuth: []
+      x-roles: tenant
+  /applications:
+    get:
+      tags:
+      - Applications
+      summary: List applications
+      operationId: get_applications
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /applications/{id}/withdraw:
+    post:
+      tags:
+      - Applications
+      summary: Withdraw own application
+      operationId: post_applications_id_withdraw
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+  /applications/{id}/review:
+    post:
+      tags:
+      - Applications
+      summary: Approve (creates DRAFT lease) or reject
+      operationId: post_applications_id_review
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Approval never creates a tenancy by itself.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - approve
+                  - reject
+                monthly_rent:
+                  type: number
+                deposit_amount:
+                  type: number
+              additionalProperties: false
+              required:
+              - decision
+            example:
+              decision: approve
+              monthly_rent: 1
+              deposit_amount: 1
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /leases:
+    get:
+      tags:
+      - Leases
+      summary: Lease dashboard list
+      operationId: get_leases
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /leases/{id}:
+    get:
+      tags:
+      - Leases
+      summary: Lease detail (tenant or managers only)
+      operationId: get_leases_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+  /leases/{id}/occupants:
+    post:
+      tags:
+      - Leases
+      summary: Add occupant
+      operationId: post_leases_id_occupants
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                relationship:
+                  type: string
+              additionalProperties: false
+              required:
+              - full_name
+            example:
+              full_name: string
+              relationship: string
+      security:
+      - bearerAuth: []
+  /leases/{id}/send-for-signature:
+    post:
+      tags:
+      - Leases
+      summary: draft -> pending_signature (sandbox envelope, not legally binding)
+      operationId: post_leases_id_send_for_signature
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /leases/{id}/activate:
+    post:
+      tags:
+      - Leases
+      summary: 'Activate: requires signature + deposit; overlap -> 409 LEASE_OVERLAP'
+      operationId: post_leases_id_activate
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Idempotent.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /leases/{id}/renew:
+    post:
+      tags:
+      - Leases
+      summary: Create renewal draft starting day after end
+      operationId: post_leases_id_renew
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                term_months:
+                  type: integer
+                monthly_rent:
+                  type: number
+              additionalProperties: false
+              required:
+              - term_months
+            example:
+              term_months: 1
+              monthly_rent: 1
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /leases/{id}/terminate:
+    post:
+      tags:
+      - Leases
+      summary: Terminate active lease
+      operationId: post_leases_id_terminate
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /leases/{id}/cancel:
+    post:
+      tags:
+      - Leases
+      summary: Cancel draft / pending lease
+      operationId: post_leases_id_cancel
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /leases/{id}/rent-schedule:
+    get:
+      tags:
+      - Rent
+      summary: Rent schedule + totals
+      operationId: get_leases_id_rent_schedule
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+  /leases/{id}/deposit:
+    get:
+      tags:
+      - Deposits
+      summary: Deposit status
+      operationId: get_leases_id_deposit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+  /leases/{id}/deposit/settle:
+    post:
+      tags:
+      - Deposits
+      summary: Settle deposit (refund + deductions = held amount)
+      operationId: post_leases_id_deposit_settle
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refund_amount:
+                  type: number
+                deductions:
+                  type: array
+                  items:
+                    type: object
+              additionalProperties: false
+              required:
+              - refund_amount
+            example:
+              refund_amount: 1
+              deductions: []
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /payments/intents:
+    post:
+      tags:
+      - Payments
+      summary: Create sandbox payment intent (Idempotency-Key REQUIRED)
+      operationId: post_payments_intents
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - rent
+                  - deposit
+                lease_id:
+                  type: string
+                  format: uuid
+                rent_schedule_id:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+              additionalProperties: false
+              required:
+              - kind
+              - lease_id
+              - amount
+            example:
+              kind: rent
+              lease_id: 00000000-0000-4000-8000-000000000000
+              rent_schedule_id: 00000000-0000-4000-8000-000000000000
+              amount: 1
+      security:
+      - bearerAuth: []
+      x-roles: tenant
+  /payments:
+    get:
+      tags:
+      - Payments
+      summary: List payments
+      operationId: get_payments
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /webhooks/payments:
+    post:
+      tags:
+      - Webhooks
+      summary: 'Sandbox payment provider webhook (HMAC `X-Sandbox-Signature: t=<ts>,v1=<hex>`)'
+      operationId: post_webhooks_payments
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Idempotent on event id; amount mismatch -> payment flagged `mismatch`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                type:
+                  type: string
+                  enum:
+                  - payment.succeeded
+                  - payment.failed
+                provider_ref:
+                  type: string
+                amount:
+                  type: number
+              additionalProperties: false
+              required:
+              - id
+              - type
+              - provider_ref
+              - amount
+            example:
+              id: string
+              type: payment.succeeded
+              provider_ref: string
+              amount: 1
+      security: []
+  /webhooks/esign:
+    post:
+      tags:
+      - Webhooks
+      summary: Sandbox e-sign webhook (HMAC signed)
+      operationId: post_webhooks_esign
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                type:
+                  type: string
+                envelope_id:
+                  type: string
+              additionalProperties: false
+              required:
+              - id
+              - type
+              - envelope_id
+            example:
+              id: string
+              type: string
+              envelope_id: string
+      security: []
+  /maintenance:
+    post:
+      tags:
+      - Maintenance
+      summary: Raise request (tenant of an active lease on the unit, or manager)
+      operationId: post_maintenance
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                unit_id:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                description:
+                  type: string
+                priority:
+                  type: string
+                  enum:
+                  - low
+                  - normal
+                  - high
+                  - urgent
+              additionalProperties: false
+              required:
+              - unit_id
+              - title
+              - description
+            example:
+              unit_id: 00000000-0000-4000-8000-000000000000
+              title: string
+              description: string
+              priority: low
+      security:
+      - bearerAuth: []
+    get:
+      tags:
+      - Maintenance
+      summary: List requests (scoped)
+      operationId: get_maintenance
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+  /maintenance/{id}/assign:
+    post:
+      tags:
+      - Maintenance
+      summary: Assign to facility manager of the property
+      operationId: post_maintenance_id_assign
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assignee_id:
+                  type: string
+                  format: uuid
+              additionalProperties: false
+              required:
+              - assignee_id
+            example:
+              assignee_id: 00000000-0000-4000-8000-000000000000
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /maintenance/{id}/status:
+    post:
+      tags:
+      - Maintenance
+      summary: Move through state machine (open>assigned>in_progress>resolved>closed)
+      operationId: post_maintenance_id_status
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - in_progress
+                  - resolved
+                  - closed
+                  - cancelled
+                cost:
+                  type: number
+              additionalProperties: false
+              required:
+              - status
+            example:
+              status: in_progress
+              cost: 1
+      security:
+      - bearerAuth: []
+  /documents:
+    post:
+      tags:
+      - Documents
+      summary: Upload (JSON base64, 2 MB, pdf/png/jpeg, magic-byte checked)
+      operationId: post_documents
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      description: Exactly one of lease_id / maintenance_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - lease_agreement
+                  - id_proof
+                  - receipt
+                  - maintenance_photo
+                  - other
+                filename:
+                  type: string
+                mime_type:
+                  type: string
+                  enum:
+                  - application/pdf
+                  - image/png
+                  - image/jpeg
+                content_base64:
+                  type: string
+                lease_id:
+                  type: string
+                  format: uuid
+                maintenance_id:
+                  type: string
+                  format: uuid
+              additionalProperties: false
+              required:
+              - kind
+              - filename
+              - mime_type
+              - content_base64
+            example:
+              kind: lease_agreement
+              filename: string
+              mime_type: application/pdf
+              content_base64: string
+              lease_id: 00000000-0000-4000-8000-000000000000
+              maintenance_id: 00000000-0000-4000-8000-000000000000
+      security:
+      - bearerAuth: []
+    get:
+      tags:
+      - Documents
+      summary: List documents the caller may read
+      operationId: get_documents
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: lease_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: maintenance_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearerAuth: []
+  /documents/{id}/download:
+    get:
+      tags:
+      - Documents
+      summary: Download (404 when not permitted)
+      operationId: get_documents_id_download
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+  /analytics/properties/{id}:
+    get:
+      tags:
+      - Analytics
+      summary: Occupancy, arrears, NOI, valuation indicator (computed by FastAPI)
+      operationId: get_analytics_properties_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: capRate
+        in: query
+        required: false
+        schema:
+          type: number
+          description: 0.01-0.25
+      security:
+      - bearerAuth: []
+      x-roles: manager
+  /admin/users:
+    post:
+      tags:
+      - Admin
+      summary: Create any-role user
+      operationId: post_admin_users
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                name:
+                  type: string
+                role:
+                  type: string
+              additionalProperties: false
+              required:
+              - email
+              - password
+              - name
+              - role
+            example:
+              email: user@example.test
+              password: string
+              name: string
+              role: string
+      security:
+      - bearerAuth: []
+      x-roles: admin
+    get:
+      tags:
+      - Admin
+      summary: List users
+      operationId: get_admin_users
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      x-roles: admin
+  /admin/jobs/{name}:
+    post:
+      tags:
+      - Admin
+      summary: 'Run job: mark-overdue | expire-leases | dispatch-notifications'
+      operationId: post_admin_jobs_name
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: admin
+  /admin/failed-jobs:
+    get:
+      tags:
+      - Admin
+      summary: Failed background jobs
+      operationId: get_admin_failed_jobs
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      security:
+      - bearerAuth: []
+      x-roles: admin
+  /admin/failed-jobs/{id}/retry:
+    post:
+      tags:
+      - Admin
+      summary: Controlled recovery of a failed job
+      operationId: post_admin_failed_jobs_id_retry
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: admin
+  /admin/audit:
+    get:
+      tags:
+      - Admin
+      summary: Audit log
+      operationId: get_admin_audit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: entity
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: entityId
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      x-roles: admin
+  /health:
+    get:
+      tags:
+      - Ops
+      summary: Liveness
+      servers:
+      - url: /
+      security: []
+      responses:
+        '200':
+          description: OK
+      operationId: health
+  /ready:
+    get:
+      tags:
+      - Ops
+      summary: Readiness (database reachable)
+      servers:
+      - url: /
+      security: []
+      responses:
+        '200':
+          description: OK
+      operationId: ready
+  /metrics:
+    get:
+      tags:
+      - Ops
+      summary: Prometheus metrics
+      servers:
+      - url: /
+      security: []
+      responses:
+        '200':
+          description: OK
+      operationId: metrics
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        data: {}
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            pageSize:
+              type: integer
+            total:
+              type: integer
+            totalPages:
+              type: integer
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+            requestId:
+              type: string
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

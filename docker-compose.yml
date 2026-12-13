@@ -1,0 +1,66 @@
+# Local / staging-like stack. Secrets come from .env (never committed) — copy .env.example first.
+name: propertysphere
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: ps, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set in .env}", POSTGRES_DB: propertysphere }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ps -d propertysphere"], interval: 5s, timeout: 3s, retries: 10 }
+    networks: [private]            # no published port: database is private to the compose network
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10 }
+    networks: [private]
+    restart: unless-stopped
+  migrate:
+    build: ./backend
+    command: ["node", "scripts/migrate.js"]
+    environment: &apienv
+      NODE_ENV: "${APP_ENV:-production}"
+      DATABASE_URL: "postgres://ps:${POSTGRES_PASSWORD}@db:5432/propertysphere"
+      JWT_SECRET: "${JWT_SECRET:?set in .env}"
+      PAYMENT_WEBHOOK_SECRET: "${PAYMENT_WEBHOOK_SECRET:?set in .env}"
+      ESIGN_WEBHOOK_SECRET: "${ESIGN_WEBHOOK_SECRET:?set in .env}"
+      ANALYTICS_URL: http://analytics:8000
+      STORAGE_DIR: /data/storage
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: "${PUBLIC_URL:-http://localhost}"
+    depends_on: { db: { condition: service_healthy } }
+    networks: [private]
+    restart: "no"
+  api:
+    build: ./backend
+    environment: *apienv
+    volumes: [files:/data/storage]
+    depends_on: { migrate: { condition: service_completed_successfully }, analytics: { condition: service_healthy }, redis: { condition: service_healthy } }
+    networks: [private]
+    restart: unless-stopped
+    stop_grace_period: 15s
+  worker:
+    build: ./backend
+    command: ["node", "src/worker.js"]
+    environment: *apienv
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+    networks: [private]
+    restart: unless-stopped
+  analytics:
+    build: ./analytics
+    networks: [private]
+    restart: unless-stopped
+  web:
+    build: { context: ./frontend, args: { NEXT_PUBLIC_API_URL: /api/v1 } }
+    depends_on: [api]
+    networks: [private]
+    restart: unless-stopped
+  proxy:
+    image: nginx:1.27-alpine
+    volumes: ["./infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["80:80"]
+    depends_on: [api, web]
+    networks: [private]
+    restart: unless-stopped
+volumes: { pgdata: {}, redisdata: {}, files: {} }
+networks: { private: {} }

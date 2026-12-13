@@ -1,0 +1,7 @@
+# Required reviewers per area (enable "Require review from Code Owners" in branch protection)
+*                          @propertysphere/maintainers
+/backend/migrations/       @propertysphere/db-reviewers
+/backend/src/authz.js      @propertysphere/security
+/backend/src/routes/       @propertysphere/maintainers
+/.github/                  @propertysphere/platform
+/infra/                    @propertysphere/platform

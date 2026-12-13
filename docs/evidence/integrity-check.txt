@@ -1,0 +1,14 @@
+OK   unit_occupied_without_active_lease
+OK   unit_vacant_but_active_lease_today
+OK   published_listing_on_unavailable_unit
+OK   duplicate_live_applications
+OK   active_lease_without_signature
+OK   active_lease_without_approved_application
+OK   active_lease_without_rent_schedule
+OK   active_lease_deposit_not_held
+OK   stuck_pending_signature_over_14d
+OK   rent_paid_amount_differs_from_payments
+OK   payments_flagged_mismatch_unreviewed
+OK   paid_instalment_underpaid
+OK   document_downloads_by_unrelated_users
+OK   identity_documents_read_by_non_owner_non_tenant
